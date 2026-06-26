@@ -1,0 +1,42 @@
+{
+  "name": "envman",
+  "version": "0.1.0",
+  "description": "Manage per-project .env profiles from ~/.config/envman.",
+  "type": "module",
+  "license": "MIT",
+  "author": "devadutta",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devadutta/envman.git"
+  },
+  "bugs": {
+    "url": "https://github.com/devadutta/envman/issues"
+  },
+  "homepage": "https://github.com/devadutta/envman#readme",
+  "keywords": [
+    "env",
+    "dotenv",
+    "environment",
+    "environment-variables",
+    "cli",
+    "nodejs",
+    "developer-tools"
+  ],
+  "bin": {
+    "envman": "./bin/envman.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@inquirer/select": "^4.0.0"
+  },
+  "devDependencies": {}
+}
