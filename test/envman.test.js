@@ -197,16 +197,17 @@ test('cleans only env backup files in the current project folder', async () => {
   await assert.rejects(() => fs.stat(path.join(context.cwd, '.env.backup-20260626-130000')), { code: 'ENOENT' });
 });
 
-test('CLI import smoke test uses mocked HOME', async () => {
+test('CLI profile argument activates the matching stored env file', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'envman-test-'));
   const cwd = path.join(tempRoot, 'smoke-project');
   const homeDir = path.join(tempRoot, 'home');
+  const configDir = path.join(homeDir, '.config', 'envman', 'smoke-project');
 
   await fs.mkdir(cwd, { recursive: true });
-  await fs.mkdir(homeDir, { recursive: true });
-  await fs.writeFile(path.join(cwd, '.env.example'), 'SMOKE=true\n', 'utf8');
+  await fs.mkdir(configDir, { recursive: true });
+  await fs.writeFile(path.join(configDir, '.env.prod'), 'MODE=prod\n', 'utf8');
 
-  const result = spawnSync(process.execPath, [path.join(repoRoot, 'bin', 'envman.js'), '.env.example'], {
+  const result = spawnSync(process.execPath, [path.join(repoRoot, 'bin', 'envman.js'), 'prod'], {
     cwd,
     env: {
       ...process.env,
@@ -216,10 +217,22 @@ test('CLI import smoke test uses mocked HOME', async () => {
   });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Imported \.env\.example/);
-  assert.equal(
-    await fs.readFile(path.join(homeDir, '.config', 'envman', 'smoke-project', '.env.example'), 'utf8'),
-    'SMOKE=true\n'
+  assert.match(result.stdout, /Activated \.env\.prod/);
+  assert.equal(await fs.readFile(path.join(cwd, '.env'), 'utf8'), 'MODE=prod\n');
+});
+
+test('CLI profile argument fails when the matching stored env file is unavailable', async () => {
+  const { context } = await createTempContext('cli-missing-profile-project');
+
+  await assert.rejects(
+    () => runEnvman(['xyz'], {
+      cwd: context.cwd,
+      homeDir: context.homeDir
+    }),
+    {
+      name: 'EnvmanError',
+      message: 'Profile not found: .env.xyz'
+    }
   );
 });
 

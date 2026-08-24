@@ -19,6 +19,15 @@ envman add
 Activate a stored profile:
 
 ```sh
+envman prod
+```
+
+This activates the stored `.env.prod` profile. For example, `envman dev` activates
+`.env.dev`. The command fails if the matching profile has not been added.
+
+To choose a stored profile interactively instead, run:
+
+```sh
 envman
 ```
 

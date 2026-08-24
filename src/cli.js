@@ -14,10 +14,10 @@ import { isPromptCancelledError, selectWithEsc } from './prompt.js';
 const USAGE = [
   'Usage:',
   '  envman',
+  '  envman <profile>',
   '  envman add [env-file-path]',
   '  envman remove',
-  '  envman clean',
-  '  envman [env-file-path]'
+  '  envman clean'
 ].join('\n');
 
 export async function runEnvman(argv = [], options = {}) {
@@ -29,9 +29,9 @@ export async function runEnvman(argv = [], options = {}) {
     selectProfile = selectWithEsc
   } = options;
   const context = createContext({ cwd, homeDir, now });
-  const [sourcePath, ...extraArgs] = argv;
+  const [commandOrProfile, ...extraArgs] = argv;
 
-  if (sourcePath === 'clean') {
+  if (commandOrProfile === 'clean') {
     if (extraArgs.length > 0) {
       throw new EnvmanError('Usage: envman clean');
     }
@@ -47,7 +47,7 @@ export async function runEnvman(argv = [], options = {}) {
     return { action: 'cleaned', deleted };
   }
 
-  if (sourcePath === 'add') {
+  if (commandOrProfile === 'add') {
     if (extraArgs.length > 1) {
       throw new EnvmanError('Usage: envman add [env-file-path]');
     }
@@ -61,7 +61,7 @@ export async function runEnvman(argv = [], options = {}) {
     return await addInteractive(context, log, selectProfile);
   }
 
-  if (sourcePath === 'remove') {
+  if (commandOrProfile === 'remove') {
     if (extraArgs.length > 0) {
       throw new EnvmanError('Usage: envman remove');
     }
@@ -69,12 +69,12 @@ export async function runEnvman(argv = [], options = {}) {
     return await removeInteractive(context, log, selectProfile);
   }
 
-  if (sourcePath) {
+  if (commandOrProfile) {
     if (extraArgs.length > 0) {
       throw new EnvmanError(USAGE);
     }
 
-    return await importAndReport(sourcePath, context, log);
+    return await activateAndReport(`.env.${commandOrProfile}`, context, log);
   }
 
   if (extraArgs.length > 0) {
@@ -88,6 +88,17 @@ async function importAndReport(sourcePath, context, log) {
   const imported = await importEnvFile(sourcePath, context);
   log(`Imported ${imported.profileName} to ${imported.destination}`);
   return { action: 'imported', imported };
+}
+
+async function activateAndReport(profileName, context, log) {
+  const result = await activateProfile(profileName, context);
+  log(`Activated ${result.profileName} -> ${result.destination}`);
+
+  if (result.backupPath) {
+    log(`Backed up previous .env to ${result.backupPath}`);
+  }
+
+  return { action: 'activated', result };
 }
 
 async function addInteractive(context, log, selectProfile) {
@@ -200,12 +211,5 @@ async function activateInteractive(context, log, selectProfile) {
     throw error;
   }
 
-  const result = await activateProfile(selectedProfile, context);
-  log(`Activated ${result.profileName} -> ${result.destination}`);
-
-  if (result.backupPath) {
-    log(`Backed up previous .env to ${result.backupPath}`);
-  }
-
-  return { action: 'activated', result };
+  return await activateAndReport(selectedProfile, context, log);
 }
